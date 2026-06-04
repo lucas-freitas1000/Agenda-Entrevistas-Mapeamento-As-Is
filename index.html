@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma Desenho de Processo AS-IS</title>
+<style>
+:root{
+  --bg:#f3f2f1;--surface:#fff;--border:#e1dfdd;
+  --text-primary:#201f1e;--text-secondary:#605e5c;--text-muted:#a19f9d;
+  --accent:#0078d4;
+  --c-turkey:#c0392b;--c-turkey-light:#fdecea;
+  --c-spain:#e67e22;--c-spain-light:#fef5ec;
+  --c-brazil:#27ae60;--c-brazil-light:#eafaf1;
+  --c-usca:#8e44ad;--c-usca-light:#f5eef8;
+  --c-delivery:#b8860b;--c-delivery-light:#fef9e3;
+  --c-cancel:#e74c3c;--c-cancel-light:#fdf0ef;
+  --c-new:#16a085;--c-new-light:#e8f8f5;
+  --slot-h:48px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:var(--bg);color:var(--text-primary);user-select:none;}
+
+/* ── TOPBAR ── */
+.topbar{background:var(--accent);color:#fff;display:flex;align-items:center;gap:12px;padding:0 24px;height:48px;position:sticky;top:0;z-index:200;box-shadow:0 2px 4px rgba(0,0,0,.15);}
+.topbar-title{font-size:15px;font-weight:600;}
+.progress-wrap{display:flex;align-items:center;gap:8px;margin-left:auto;}
+.progress-text{font-size:11px;opacity:.9;white-space:nowrap;}
+.progress-bar-bg{width:110px;height:6px;background:rgba(255,255,255,.25);border-radius:3px;overflow:hidden;}
+.progress-bar-fill{height:100%;background:#fff;border-radius:3px;transition:width .3s;}
+.tb-btn{padding:4px 13px;border-radius:14px;border:none;background:rgba(255,255,255,0.18);color:#fff;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .15s;}
+.tb-btn:hover{background:rgba(255,255,255,0.32);}
+
+/* ── WEEK NAV ── */
+.week-nav{display:flex;padding:12px 24px 0;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:48px;z-index:90;}
+.week-tab{padding:10px 22px;font-size:13px;font-weight:600;color:var(--text-secondary);cursor:pointer;border-bottom:3px solid transparent;transition:all .15s;user-select:none;border-radius:4px 4px 0 0;}
+.week-tab:hover{background:var(--bg);}
+.week-tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* ── LEGEND / FILTERS ── */
+.legend{display:flex;align-items:center;gap:8px;padding:10px 24px;background:var(--surface);flex-wrap:wrap;border-bottom:1px solid var(--border);}
+.legend-label{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.6px;margin-right:2px;}
+.filter-btn{display:flex;align-items:center;gap:5px;padding:4px 11px;border-radius:20px;border:2px solid transparent;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;user-select:none;}
+.filter-btn.inactive{opacity:.28;}
+.filter-btn.f-turkey{background:var(--c-turkey-light);border-color:var(--c-turkey);color:#7b241c;}
+.filter-btn.f-spain{background:var(--c-spain-light);border-color:var(--c-spain);color:#784212;}
+.filter-btn.f-brazil{background:var(--c-brazil-light);border-color:var(--c-brazil);color:#1a6b3c;}
+.filter-btn.f-usca{background:var(--c-usca-light);border-color:var(--c-usca);color:#5b2c6f;}
+.filter-btn.f-delivery{background:var(--c-delivery-light);border:2px dashed var(--c-delivery);color:#7d5800;}
+.filter-sep{width:1px;height:20px;background:var(--border);margin:0 3px;}
+.drag-hint{font-size:11px;color:var(--text-muted);margin-left:auto;font-style:italic;}
+
+/* ── WEEK PANEL ── */
+.week-panel{display:none;padding:20px 24px 0;}
+.week-panel.active{display:block;}
+
+/* ── STATS ── */
+.stats-bar{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 18px;flex:1;min-width:130px;}
+.stat-label{font-size:10px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;}
+.stat-value{font-size:22px;font-weight:300;color:var(--text-primary);}
+.stat-sub{font-size:11px;color:var(--text-secondary);margin-top:1px;}
+
+/* ── CALENDAR ── */
+.calendar{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.06);}
+.cal-header{display:grid;border-bottom:2px solid var(--border);background:var(--bg);}
+.cal-day-header{padding:12px 16px;border-left:1px solid var(--border);text-align:center;}
+.cal-day-name{font-size:10px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;}
+.cal-day-date{font-size:22px;font-weight:300;color:var(--text-primary);line-height:1.3;}
+.cal-day-header.has-delivery .cal-day-date,.cal-day-header.has-delivery .cal-day-name{color:var(--c-delivery);}
+.cal-body{display:grid;position:relative;}
+.cal-time-col{border-right:1px solid var(--border);}
+.time-slot{height:var(--slot-h);display:flex;align-items:flex-start;justify-content:flex-end;padding:4px 8px 0;font-size:10.5px;color:var(--text-muted);border-bottom:1px solid var(--border);position:relative;top:-8px;}
+.cal-day-col{border-left:1px solid var(--border);position:relative;cursor:crosshair;}
+.cal-hour-row{height:var(--slot-h);border-bottom:1px solid var(--border);}
+
+/* drag ghost */
+.drag-ghost{position:absolute;left:4px;right:4px;background:rgba(0,120,212,0.15);border:2px dashed var(--accent);border-radius:5px;pointer-events:none;z-index:50;display:none;}
+
+/* delivery stripe */
+.day-delivery-stripe{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(-45deg,transparent,transparent 8px,rgba(184,134,11,0.05) 8px,rgba(184,134,11,0.05) 16px);}
+.day-delivery-label{position:absolute;top:4px;right:5px;font-size:9px;font-weight:700;color:var(--c-delivery);text-transform:uppercase;z-index:1;pointer-events:none;}
+
+/* ── EVENTS ── */
+.event{position:absolute;left:4px;right:4px;border-radius:5px;padding:4px 8px;font-size:11px;line-height:1.35;overflow:hidden;border-left:3px solid;box-shadow:0 1px 3px rgba(0,0,0,.1);transition:box-shadow .15s,transform .15s;cursor:pointer;}
+.event:hover{box-shadow:0 3px 10px rgba(0,0,0,.18);transform:translateY(-1px);z-index:30;}
+.event-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.event-sub{opacity:.8;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.event-time-row{font-size:10px;opacity:.7;}
+.check-badge{position:absolute;top:3px;right:5px;font-size:12px;opacity:0;transition:opacity .15s;pointer-events:none;}
+.event:hover .check-badge{opacity:.35;}
+.event.done .check-badge{opacity:1;}
+.event.done{opacity:.5;filter:grayscale(.55);}
+.event.done .event-title{text-decoration:line-through;}
+
+/* country colours */
+.ev-turkey{background:var(--c-turkey-light);border-left-color:var(--c-turkey);color:#7b241c;}
+.ev-spain{background:var(--c-spain-light);border-left-color:var(--c-spain);color:#784212;}
+.ev-brazil{background:var(--c-brazil-light);border-left-color:var(--c-brazil);color:#1a6b3c;}
+.ev-usca{background:var(--c-usca-light);border-left-color:var(--c-usca);color:#5b2c6f;}
+.ev-delivery{background:var(--c-delivery-light);color:#7d5800;border-left:none!important;border:2px dashed var(--c-delivery)!important;border-radius:6px!important;}
+.ev-delivery .event-title{font-weight:700;font-size:10.5px;}
+.ev-new{background:var(--c-new-light);border-left-color:var(--c-new);color:#0e6655;}
+
+/* ── CONTEXT MENU ── */
+.ctx-menu{position:fixed;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.15);z-index:1000;min-width:180px;overflow:hidden;display:none;}
+.ctx-item{padding:10px 16px;font-size:13px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:background .1s;}
+.ctx-item:hover{background:var(--bg);}
+.ctx-item.danger{color:var(--c-cancel);}
+.ctx-item.danger:hover{background:#fdf0ef;}
+.ctx-divider{height:1px;background:var(--border);margin:2px 0;}
+
+/* ── NEW MEETING MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:500;display:none;align-items:center;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--surface);border-radius:12px;padding:24px;width:360px;box-shadow:0 8px 32px rgba(0,0,0,.2);}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:16px;color:var(--text-primary);}
+.modal label{display:block;font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;margin-top:12px;}
+.modal input,.modal select{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-family:inherit;outline:none;color:var(--text-primary);}
+.modal input:focus,.modal select:focus{border-color:var(--accent);}
+.modal-info{font-size:12px;color:var(--text-muted);margin-top:6px;padding:8px 10px;background:var(--bg);border-radius:6px;}
+.modal-actions{display:flex;gap:8px;margin-top:20px;justify-content:flex-end;}
+.btn-primary{padding:8px 18px;background:var(--accent);color:#fff;border:none;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+.btn-secondary{padding:8px 18px;background:var(--bg);color:var(--text-secondary);border:1px solid var(--border);border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+
+/* ── CANCELLED SECTION ── */
+.cancelled-section{margin:16px 0 32px;padding:0 0 0 0;}
+.cancelled-header{display:flex;align-items:center;gap:8px;margin-bottom:10px;cursor:pointer;user-select:none;}
+.cancelled-title{font-size:11px;font-weight:700;color:var(--c-cancel);text-transform:uppercase;letter-spacing:.7px;}
+.cancelled-toggle{font-size:11px;color:var(--text-muted);}
+.cancelled-list{display:flex;flex-direction:column;gap:6px;}
+.cancelled-item{display:flex;align-items:center;gap:10px;background:#fff9f9;border:1px solid #f5c6c2;border-radius:7px;padding:10px 14px;}
+.cancelled-item-info{flex:1;}
+.cancelled-item-title{font-size:12px;font-weight:700;color:#922b21;text-decoration:line-through;}
+.cancelled-item-sub{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.restore-btn{font-size:11px;padding:3px 10px;border-radius:10px;border:1px solid var(--accent);background:#fff;color:var(--accent);cursor:pointer;font-weight:600;white-space:nowrap;font-family:inherit;}
+.restore-btn:hover{background:var(--accent);color:#fff;}
+
+/* ── DELIVERY TAB ── */
+.delivery-section{margin-bottom:24px;}
+.delivery-section-title{font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px;padding-left:4px;}
+.delivery-row{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:10px;display:flex;}
+.delivery-row-date{padding:16px 18px;background:var(--bg);border-right:1px solid var(--border);min-width:145px;display:flex;flex-direction:column;justify-content:center;}
+.delivery-date-main{font-size:14px;font-weight:700;color:var(--text-primary);}
+.delivery-date-sub{font-size:11px;color:var(--text-muted);margin-top:3px;}
+.delivery-date-origin{font-size:10px;color:var(--c-delivery);margin-top:6px;font-weight:600;}
+.delivery-row-body{display:flex;flex-wrap:wrap;gap:10px;padding:12px 16px;align-items:flex-start;}
+.delivery-card{display:flex;align-items:flex-start;gap:10px;background:var(--c-delivery-light);border:2px dashed var(--c-delivery);border-radius:8px;padding:10px 14px;min-width:200px;flex:1;max-width:360px;cursor:pointer;transition:opacity .2s,filter .2s;}
+.delivery-card.done{opacity:.5;filter:grayscale(.5);}
+.delivery-card.done .delivery-card-title{text-decoration:line-through;}
+.delivery-check{font-size:20px;flex-shrink:0;transition:transform .15s;}
+.delivery-card:hover .delivery-check{transform:scale(1.15);}
+.delivery-card-title{font-size:12px;font-weight:700;color:#7d5800;}
+.delivery-card-paises{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+.pais-tag{font-size:10px;padding:1px 7px;border-radius:10px;font-weight:600;}
+.tag-turkey{background:var(--c-turkey-light);color:var(--c-turkey);}
+.tag-spain{background:var(--c-spain-light);color:var(--c-spain);}
+.tag-brazil{background:var(--c-brazil-light);color:var(--c-brazil);}
+.tag-usca{background:var(--c-usca-light);color:var(--c-usca);}
+.delivery-card-note{font-size:10px;color:var(--text-muted);margin-top:5px;}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <span>📋</span>
+  <span class="topbar-title">Cronograma Desenho de Processo AS-IS</span>
+  <div class="progress-wrap">
+    <span class="progress-text" id="prog-text">0 / 0 concluídos</span>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog-fill" style="width:0%"></div></div>
+    <button class="tb-btn" onclick="saveProgress()">💾 Save</button>
+  </div>
+</div>
+
+<!-- WEEK TABS -->
+<nav class="week-nav">
+  <div class="week-tab active" onclick="showWeek(1,this)">Semana 1 · 08–12/jun</div>
+  <div class="week-tab"        onclick="showWeek(2,this)">Semana 2 · 15–19/jun</div>
+  <div class="week-tab"        onclick="showWeek(3,this)">Semana 3 · 22–26/jun</div>
+  <div class="week-tab"        onclick="showWeek(4,this)">📦 Calendário de Entregas</div>
+</nav>
+
+<!-- FILTERS -->
+<div class="legend">
+  <span class="legend-label">Filtrar:</span>
+  <div class="filter-btn f-turkey"   onclick="toggleFilter('turkey',this)">🇹🇷 Turquia</div>
+  <div class="filter-btn f-spain"    onclick="toggleFilter('spain',this)">🇪🇸 Espanha</div>
+  <div class="filter-btn f-brazil"   onclick="toggleFilter('brazil',this)">🇧🇷 Brasil</div>
+  <div class="filter-btn f-usca"     onclick="toggleFilter('usca',this)">🇺🇸 US/Canadá</div>
+  <div class="filter-sep"></div>
+  <div class="filter-btn f-delivery" onclick="toggleFilter('delivery',this)">📦 Entregas AS-IS</div>
+  <span class="drag-hint">✦ Drag on the calendar to schedule a new meeting</span>
+</div>
+
+<!-- WEEK 1 -->
+<div class="week-panel active" id="week-1">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Sessões</div><div class="stat-value">9</div><div class="stat-sub">esta semana</div></div>
+    <div class="stat-card"><div class="stat-label">Entregas geradas</div><div class="stat-value">5</div><div class="stat-sub">11–17/jun</div></div>
+    <div class="stat-card"><div class="stat-label">Processos</div><div class="stat-value">3</div><div class="stat-sub">Admissão · Deslig. · Jornada</div></div>
+    <div class="stat-card"><div class="stat-label">Países</div><div class="stat-value">4</div><div class="stat-sub">BR · ESP · TUR · US/CA</div></div>
+  </div>
+  <div class="calendar" id="cal-w1"></div>
+  <div class="cancelled-section" id="cancelled-w1"></div>
+</div>
+
+<!-- WEEK 2 -->
+<div class="week-panel" id="week-2">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Sessões</div><div class="stat-value">12</div><div class="stat-sub">esta semana</div></div>
+    <div class="stat-card"><div class="stat-label">Entregas geradas</div><div class="stat-value">5</div><div class="stat-sub">18–24/jun</div></div>
+    <div class="stat-card"><div class="stat-label">Processos</div><div class="stat-value">7</div><div class="stat-sub">Org · Posições · Férias ···</div></div>
+    <div class="stat-card"><div class="stat-label">📦 Entregas na grade</div><div class="stat-value">Qui+Sex</div><div class="stat-sub">18 e 19/jun</div></div>
+  </div>
+  <div class="calendar" id="cal-w2"></div>
+  <div class="cancelled-section" id="cancelled-w2"></div>
+</div>
+
+<!-- WEEK 3 -->
+<div class="week-panel" id="week-3">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Sessões</div><div class="stat-value">12</div><div class="stat-sub">esta semana</div></div>
+    <div class="stat-card"><div class="stat-label">Entregas geradas</div><div class="stat-value">5</div><div class="stat-sub">25–26/jun + pós</div></div>
+    <div class="stat-card"><div class="stat-label">Processos</div><div class="stat-value">7</div><div class="stat-sub">Transf · Promoção · Dados ···</div></div>
+    <div class="stat-card"><div class="stat-label">📦 Entregas na grade</div><div class="stat-value">Qui+Sex</div><div class="stat-sub">25 e 26/jun</div></div>
+  </div>
+  <div class="calendar" id="cal-w3"></div>
+  <div class="cancelled-section" id="cancelled-w3"></div>
+</div>
+
+<!-- WEEK 4 – DELIVERIES -->
+<div class="week-panel" id="week-4">
+  <div class="stats-bar">
+    <div class="stat-card"><div class="stat-label">Total de entregas</div><div class="stat-value">15</div><div class="stat-sub">uma por dia de sessão</div></div>
+    <div class="stat-card"><div class="stat-label">Primeira</div><div class="stat-value">11/jun</div><div class="stat-sub">Admissão TUR+BR</div></div>
+    <div class="stat-card"><div class="stat-label">Última</div><div class="stat-value">01/jul</div><div class="stat-sub">Dados Pessoais+Contrato ESP</div></div>
+    <div class="stat-card"><div class="stat-label">Lógica</div><div class="stat-value">+3 DU</div><div class="stat-sub">por dia de entrevista</div></div>
+  </div>
+  <div id="delivery-grid" style="padding-bottom:32px"></div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" onclick="ctxCheck()">✅ Mark as done</div>
+  <div class="ctx-divider"></div>
+  <div class="ctx-item danger" onclick="ctxCancel()">🚫 Cancel meeting</div>
+</div>
+
+<!-- NEW MEETING MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>📅 Schedule New Meeting</h3>
+    <div class="modal-info" id="modalTimeInfo">—</div>
+    <label>Process / Topic</label>
+    <input type="text" id="mProcesso" placeholder="e.g. Gestão de Posições">
+    <label>Country</label>
+    <select id="mCountry">
+      <option value="Turquia">🇹🇷 Turquia</option>
+      <option value="Espanha">🇪🇸 Espanha</option>
+      <option value="Brasil">🇧🇷 Brasil</option>
+      <option value="US/Canadá">🇺🇸 US/Canadá</option>
+      <option value="Geral">🌐 Geral</option>
+    </select>
+    <label>Local time (optional)</label>
+    <input type="text" id="mLocal" placeholder="e.g. 15:00–16:00 Madrid">
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="confirmNewMeeting()">Schedule</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const START_HOUR=8, END_HOUR=19, SLOT_H=48;
+const STORAGE_KEY='asis_state_v7';
+
+// Supabase config: replace placeholders with your project values.
+const SUPABASE_URL='https://tbbcvoygjnlvyzvyzxxp.supabase.co';
+const SUPABASE_ANON_KEY='sb_publishable_Lw2ReaXaWUOqvZDLm2JYuQ_aL8JtKeb';
+const SUPABASE_TABLE='agenda_shared_state';
+const SUPABASE_ROW_ID='cronograma-as-is-v7';
+let supabaseClient=null;
+let syncTimer=null;
+let renderLock=false;
+
+function supabaseReady(){
+  return typeof window.supabase!=='undefined'
+    && SUPABASE_URL && SUPABASE_ANON_KEY
+    && !SUPABASE_URL.includes('YOUR-PROJECT')
+    && !SUPABASE_ANON_KEY.includes('YOUR_PUBLISHABLE_OR_ANON_KEY');
+}
+
+function initSupabaseClient(){
+  if(!supabaseReady()) return null;
+  if(!supabaseClient){
+    supabaseClient=window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+  return supabaseClient;
+}
+
+function normalizeState(input){
+  const base={done:[], cancelled:{}, newMeetings:[]};
+  if(!input || typeof input!=='object') return base;
+  return {
+    done:Array.isArray(input.done)?input.done:[],
+    cancelled:input.cancelled && typeof input.cancelled==='object' ? input.cancelled : {},
+    newMeetings:Array.isArray(input.newMeetings)?input.newMeetings:[],
+  };
+}
+
+function persistLocalState(){
+  try{sessionStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}
+}
+
+async function loadRemoteState(){
+  const client=initSupabaseClient();
+  if(!client) return false;
+  const {data, error}=await client.from(SUPABASE_TABLE).select('state').eq('id',SUPABASE_ROW_ID).maybeSingle();
+  if(error){console.warn('Supabase load error', error); return false;}
+  if(data && data.state){
+    state=normalizeState(data.state);
+    persistLocalState();
+    return true;
+  }
+  return false;
+}
+
+async function upsertRemoteState(){
+  const client=initSupabaseClient();
+  if(!client) return;
+  const payload={id:SUPABASE_ROW_ID, state:state};
+  const {error}=await client.from(SUPABASE_TABLE).upsert(payload, {onConflict:'id'});
+  if(error) console.warn('Supabase save error', error);
+}
+
+function scheduleRemoteSync(){
+  persistLocalState();
+  if(!initSupabaseClient()) return;
+  if(syncTimer) clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{ upsertRemoteState(); }, 250);
+}
+
+function subscribeRemote(){
+  const client=initSupabaseClient();
+  if(!client) return;
+  client.channel('agenda-shared-state')
+    .on('postgres_changes', {event:'*', schema:'public', table:SUPABASE_TABLE}, payload=>{
+      const row = payload.new || payload.old;
+      if(!row || row.id!==SUPABASE_ROW_ID || !row.state) return;
+      const incoming = JSON.stringify(normalizeState(row.state));
+      const current = JSON.stringify(state);
+      if(incoming===current) return;
+      state = normalizeState(row.state);
+      persistLocalState();
+      renderApp();
+    })
+    .subscribe();
+}
+
+// ── Delivery day map ──
+const deliveryDays={
+  1:{4:[{processo:'Admissão',paises:['Turquia','Brasil']}],5:[{processo:'Admissão',paises:['Espanha','US/Canadá']}]},
+  2:{1:[{processo:'Desligamento',paises:['Turquia']}],2:[{processo:'Desligamento',paises:['Espanha','US/Canadá']}],
+     3:[{processo:'Desligamento',paises:['Brasil']},{processo:'Controle de Jornada',paises:['Brasil']}],
+     4:[{processo:'Adm. Estrutura Org.',paises:['Turquia','Espanha','Brasil','US/Canadá']}],
+     5:[{processo:'Gestão de Posições',paises:['Turquia','Espanha','Brasil','US/Canadá']}]},
+  3:{1:[{processo:'Gestão de Férias',paises:['Turquia','US/Canadá']},{processo:'Transferência',paises:['Espanha']}],
+     2:[{processo:'Licenças',paises:['Turquia','US/Canadá']},{processo:'Promoção',paises:['Espanha']},{processo:'Adm. Dados Pessoais',paises:['Brasil']}],
+     3:[{processo:'Adm. Dados de Contrato',paises:['Brasil']}],
+     4:[{processo:'Transferência',paises:['Turquia','Brasil','US/Canadá']},{processo:'Gestão de Férias',paises:['Espanha']}],
+     5:[{processo:'Promoção',paises:['Turquia','Brasil','US/Canadá']},{processo:'Licenças',paises:['Espanha']}]},
+};
+
+// ── State ──
+let state={done:[], cancelled:{}, newMeetings:[]};
+// cancelled: { 'eventId': {week,day,title,sub,time} }
+// newMeetings: [{id,week,day,start,end,processo,country,local}]
+
+async function loadState(){
+  try{const s=sessionStorage.getItem(STORAGE_KEY);if(s)state=normalizeState(JSON.parse(s));}catch(e){}
+  if(!supabaseReady()) return;
+  await loadRemoteState();
+}
+function saveState(){
+  scheduleRemoteSync();
+}
+
+// ── Helpers ──
+function evClass(c){c=(c||'').toLowerCase();if(c.includes('tur'))return'ev-turkey';if(c.includes('esp'))return'ev-spain';if(c.includes('bra'))return'ev-brazil';if(c.includes('us')||c.includes('can'))return'ev-usca';return'ev-new';}
+function flagOf(c){c=(c||'').toLowerCase();if(c.includes('tur'))return'🇹🇷';if(c.includes('esp'))return'🇪🇸';if(c.includes('bra'))return'🇧🇷';if(c.includes('us')||c.includes('can'))return'🇺🇸';return'🌐';}
+function tagClass(c){c=(c||'').toLowerCase();if(c.includes('tur'))return'tag-turkey';if(c.includes('esp'))return'tag-spain';if(c.includes('bra'))return'tag-brazil';if(c.includes('us')||c.includes('can'))return'tag-usca';return'';}
+function toMin(t){const[h,m]=t.split(':').map(Number);return h*60+m;}
+function topPx(t){return(toMin(t)-START_HOUR*60)/60*SLOT_H;}
+function hPx(s,e){return Math.max((toMin(e)-toMin(s))/60*SLOT_H-2,26);}
+function pxToTime(px){const mins=Math.round(px/SLOT_H*60/15)*15+START_HOUR*60;const h=Math.floor(mins/60);const m=mins%60;return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');}
+function addMins(t,m){const tot=toMin(t)+m;const h=Math.floor(tot/60);const mn=tot%60;return String(h).padStart(2,'0')+':'+String(mn).padStart(2,'0');}
+
+// ── Build calendar ──
+const colRefs={}; // colRefs[wk][day] = col element
+
+function buildCalendar(containerId,days,events,wk){
+  const container=document.getElementById(containerId);
+  const totalHours=END_HOUR-START_HOUR;
+  const wkDel=deliveryDays[wk]||{};
+  colRefs[wk]={};
+
+  const hdr=document.createElement('div');
+  hdr.className='cal-header';
+  hdr.style.gridTemplateColumns='64px repeat(5,1fr)';
+  hdr.innerHTML='<div></div>';
+  days.forEach((d,i)=>{
+    const hasD=!!wkDel[i+1];
+    const dh=document.createElement('div');
+    dh.className='cal-day-header'+(hasD?' has-delivery':'');
+    dh.innerHTML=`<div class="cal-day-name">${d.name}</div><div class="cal-day-date">${d.num}${hasD?' 📦':''}</div>`;
+    hdr.appendChild(dh);
+  });
+  container.appendChild(hdr);
+
+  const body=document.createElement('div');
+  body.className='cal-body';
+  body.style.gridTemplateColumns='64px repeat(5,1fr)';
+
+  const tc=document.createElement('div');tc.className='cal-time-col';
+  for(let h=START_HOUR;h<=END_HOUR;h++){
+    const s=document.createElement('div');s.className='time-slot';
+    s.textContent=String(h).padStart(2,'0')+':00';tc.appendChild(s);
+  }
+  body.appendChild(tc);
+
+  for(let d=1;d<=5;d++){
+    const col=document.createElement('div');
+    col.className='cal-day-col';
+    col.style.cssText=`position:relative;height:${totalHours*SLOT_H}px`;
+    colRefs[wk][d]=col;
+
+    for(let h=0;h<totalHours;h++){const row=document.createElement('div');row.className='cal-hour-row';col.appendChild(row);}
+
+    const delivs=wkDel[d];
+    if(delivs){
+      const stripe=document.createElement('div');stripe.className='day-delivery-stripe';col.appendChild(stripe);
+      const lbl=document.createElement('div');lbl.className='day-delivery-label';lbl.textContent='📦 entrega até 19h';col.appendChild(lbl);
+    }
+
+    // session events
+    events.filter(e=>e.day===d).forEach(ev=>{
+      const eid=`sess_${wk}_${d}_${ev.country}_${ev.start}`.replace(/[^a-z0-9]/gi,'_');
+      if(state.cancelled[eid])return;
+      addEventEl(col,{eid,start:ev.start,end:ev.end,country:ev.country,processo:ev.processo,local:ev.local||'',isNew:false,wk,day:d});
+    });
+
+    // delivery block
+    if(delivs){
+      const label=delivs.map(d=>`${d.processo} (${d.paises.join(', ')})`).join(' + ');
+      const el=document.createElement('div');
+      const eid=`deliv_cal_w${wk}_d${d}`;
+      el.className='event ev-delivery';
+      el.style.cssText=`top:${topPx('18:00')}px;height:${hPx('18:00','19:00')}px;z-index:3`;
+      el.dataset.id=eid;
+      el.innerHTML=`<div class="event-title">📦 Entrega AS-IS</div>
+        <div class="event-sub" style="font-size:9.5px">${label}</div>
+        <div class="event-time-row">até 19:00 · Dores & Fortalezas</div>
+        <div class="check-badge">✅</div>`;
+      el.addEventListener('click',e=>{e.stopPropagation();toggleDone(el,eid);});
+      el.addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e,el,eid,false);});
+      if(state.done.includes(eid)){el.classList.add('done');}
+      col.appendChild(el);
+    }
+
+    // drag to schedule
+    attachDrag(col,wk,d,days[d-1]);
+
+    body.appendChild(col);
+  }
+  container.appendChild(body);
+
+  // render new meetings for this week
+  state.newMeetings.filter(m=>m.week===wk).forEach(m=>renderNewMeeting(m));
+  // render cancelled section
+  renderCancelledSection(wk);
+}
+
+function addEventEl(col,{eid,start,end,country,processo,local,isNew,wk,day}){
+  const el=document.createElement('div');
+  el.className='event '+(isNew?'ev-new':evClass(country));
+  el.style.cssText=`top:${topPx(start)}px;height:${hPx(start,end)}px;z-index:2`;
+  el.dataset.id=eid;
+  el.dataset.wk=wk;el.dataset.day=day;
+  el.innerHTML=`<div class="event-title">${flagOf(country)} ${processo}</div>
+    <div class="event-sub">${country}</div>
+    <div class="event-time-row">${start}–${end} SP${local?' · '+local:''}</div>
+    <div class="check-badge">✅</div>`;
+  el.addEventListener('click',e=>{e.stopPropagation();toggleDone(el,eid);});
+  el.addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e,el,eid,true,{wk,day,title:`${flagOf(country)} ${processo}`,sub:`${country} · ${start}–${end}`,time:start+'–'+end});});
+  if(state.done.includes(eid))el.classList.add('done');
+  col.appendChild(el);
+  return el;
+}
+
+// ── DRAG TO SCHEDULE ──
+let dragState=null;
+let ghost=null;
+
+function attachDrag(col,wk,day,dayInfo){
+  col.addEventListener('mousedown',e=>{
+    if(e.button!==0)return;
+    if(e.target.closest('.event'))return;
+    e.preventDefault();
+    const rect=col.getBoundingClientRect();
+    const startY=Math.max(0,e.clientY-rect.top);
+    const startTime=pxToTime(startY);
+
+    ghost=document.createElement('div');
+    ghost.className='drag-ghost';
+    ghost.style.display='block';
+    ghost.style.top=topPx(startTime)+'px';
+    ghost.style.height='0px';
+    col.appendChild(ghost);
+
+    dragState={col,wk,day,dayInfo,startY,startTime,rect};
+  });
+
+  document.addEventListener('mousemove',onDragMove);
+  document.addEventListener('mouseup',onDragUp);
+}
+
+function onDragMove(e){
+  if(!dragState)return;
+  const{col,rect,startY,startTime}=dragState;
+  const curY=Math.max(0,Math.min(e.clientY-rect.top,(END_HOUR-START_HOUR)*SLOT_H));
+  const top=Math.min(startY,curY);
+  const height=Math.abs(curY-startY);
+  if(ghost){
+    ghost.style.top=topPx(startTime)+'px';
+    const endTime=pxToTime(Math.max(startY,curY));
+    const actualTop=topPx(pxToTime(Math.min(startY,curY)));
+    ghost.style.top=actualTop+'px';
+    ghost.style.height=Math.max(height,4)+'px';
+    const t1=pxToTime(Math.min(startY,curY));
+    const t2=pxToTime(Math.max(startY,curY));
+    ghost.textContent=`${t1} – ${t2}`;
+    ghost.style.fontSize='10px';ghost.style.padding='2px 6px';ghost.style.color='#0078d4';ghost.style.fontWeight='600';
+  }
+}
+
+function onDragUp(e){
+  if(!dragState)return;
+  const{col,rect,startY,startTime,wk,day,dayInfo}=dragState;
+  const curY=Math.max(0,Math.min(e.clientY-rect.top,(END_HOUR-START_HOUR)*SLOT_H));
+  const minY=Math.min(startY,curY);
+  const maxY=Math.max(startY,curY);
+  if(ghost){ghost.remove();ghost=null;}
+  dragState=null;
+
+  const startT=pxToTime(minY);
+  const endT=pxToTime(maxY);
+  if(toMin(endT)-toMin(startT)<15)return; // too small, ignore
+
+  // open modal
+  openModal(wk,day,dayInfo,startT,endT);
+}
+
+// ── MODAL ──
+let pendingMeeting=null;
+function openModal(wk,day,dayInfo,startT,endT){
+  pendingMeeting={wk,day,dayInfo,startT,endT};
+  document.getElementById('modalTimeInfo').textContent=`📅 ${dayInfo.name} ${dayInfo.num}/jun · ${startT} – ${endT} (SP)`;
+  document.getElementById('mProcesso').value='';
+  document.getElementById('mLocal').value='';
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('mProcesso').focus(),100);
+}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('open');pendingMeeting=null;}
+function confirmNewMeeting(){
+  if(!pendingMeeting)return;
+  const processo=document.getElementById('mProcesso').value.trim()||'Nova Reunião';
+  const country=document.getElementById('mCountry').value;
+  const local=document.getElementById('mLocal').value.trim();
+  const{wk,day,startT,endT}=pendingMeeting;
+  const id=`new_${Date.now()}`;
+  const meeting={id,week:wk,day,start:startT,end:endT,processo,country,local};
+  state.newMeetings.push(meeting);
+  saveState();
+  renderNewMeeting(meeting);
+  updateProgress();
+  closeModal();
+}
+function renderNewMeeting(m){
+  const col=colRefs[m.week]&&colRefs[m.week][m.day];
+  if(!col)return;
+  addEventEl(col,{eid:m.id,start:m.start,end:m.end,country:m.country,processo:m.processo,local:m.local,isNew:true,wk:m.week,day:m.day});
+}
+document.getElementById('modalOverlay').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+
+// ── CONTEXT MENU ──
+let ctxTarget=null;
+let ctxMeta=null;
+function openCtx(e,el,eid,canCancel,meta){
+  ctxTarget={el,eid,canCancel};
+  ctxMeta=meta;
+  const menu=document.getElementById('ctxMenu');
+  menu.style.display='block';
+  menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
+  menu.style.top=Math.min(e.clientY,window.innerHeight-120)+'px';
+  menu.querySelector('.danger').style.display=canCancel?'flex':'none';
+}
+document.addEventListener('click',()=>{document.getElementById('ctxMenu').style.display='none';});
+function ctxCheck(){if(!ctxTarget)return;toggleDone(ctxTarget.el,ctxTarget.eid);document.getElementById('ctxMenu').style.display='none';}
+function ctxCancel(){
+  if(!ctxTarget||!ctxTarget.canCancel)return;
+  const{el,eid}=ctxTarget;
+  const wk=parseInt(el.dataset.wk);
+  const day=parseInt(el.dataset.day);
+  const title=el.querySelector('.event-title')?.textContent||'';
+  const sub=el.querySelector('.event-sub')?.textContent||'';
+  const time=el.querySelector('.event-time-row')?.textContent||'';
+  // record cancellation
+  if(!state.cancelled)state.cancelled={};
+  state.cancelled[eid]={wk,day,title,sub,time};
+  // remove from done if present
+  state.done=state.done.filter(d=>d!==eid);
+  // remove if it's a new meeting
+  state.newMeetings=state.newMeetings.filter(m=>m.id!==eid);
+  el.remove();
+  saveState();
+  renderCancelledSection(wk);
+  updateProgress();
+  document.getElementById('ctxMenu').style.display='none';
+}
+
+function renderCancelledSection(wk){
+  const container=document.getElementById(`cancelled-w${wk}`);
+  if(!container)return;
+  container.innerHTML='';
+  const items=Object.entries(state.cancelled).filter(([,v])=>v.wk===wk);
+  if(!items.length)return;
+
+  const header=document.createElement('div');header.className='cancelled-header';
+  header.innerHTML=`<span class="cancelled-title">🚫 Cancelled Meetings (${items.length})</span><span class="cancelled-toggle">▾</span>`;
+  let open=true;
+  const list=document.createElement('div');list.className='cancelled-list';
+  header.addEventListener('click',()=>{open=!open;list.style.display=open?'':'none';header.querySelector('.cancelled-toggle').textContent=open?'▾':'▸';});
+  container.appendChild(header);
+
+  items.forEach(([eid,meta])=>{
+    const item=document.createElement('div');item.className='cancelled-item';
+    item.innerHTML=`<span style="font-size:20px">🚫</span>
+      <div class="cancelled-item-info">
+        <div class="cancelled-item-title">${meta.title}</div>
+        <div class="cancelled-item-sub">${meta.sub} · ${meta.time}</div>
+      </div>
+      <button class="restore-btn">Restore</button>`;
+    item.querySelector('.restore-btn').addEventListener('click',()=>restoreMeeting(eid,wk));
+    list.appendChild(item);
+  });
+  container.appendChild(list);
+}
+
+function restoreMeeting(eid,wk){
+  const meta=state.cancelled[eid];
+  if(!meta)return;
+  delete state.cancelled[eid];
+  saveState();
+  // Re-render the whole calendar for that week to restore the event
+  // Find the matching session data
+  const weekSessions={1:w1,2:w2,3:w3};
+  const sessions=weekSessions[wk]||[];
+  const ev=sessions.find(e=>{
+    const id=`sess_${wk}_${meta.day}_${e.country}_${e.start}`.replace(/[^a-z0-9]/gi,'_');
+    return id===eid;
+  });
+  // Also check new meetings
+  const nm=state.newMeetings.find(m=>m.id===eid);
+  const col=colRefs[wk]&&colRefs[wk][meta.day];
+  if(col){
+    if(ev){
+      addEventEl(col,{eid,start:ev.start,end:ev.end,country:ev.country,processo:ev.processo,local:ev.local||'',isNew:false,wk,day:meta.day});
+    } else if(nm){
+      addEventEl(col,{eid:nm.id,start:nm.start,end:nm.end,country:nm.country,processo:nm.processo,local:nm.local,isNew:true,wk,day:meta.day});
+    }
+  }
+  renderCancelledSection(wk);
+  updateProgress();
+}
+
+// ── DONE / PROGRESS ──
+function toggleDone(el,id){
+  if(state.done.includes(id))state.done=state.done.filter(d=>d!==id);
+  else state.done.push(id);
+  el.classList.toggle('done',state.done.includes(id));
+  const dc=el.querySelector('.delivery-check');
+  if(dc)dc.textContent=state.done.includes(id)?'✅':'📦';
+  saveState();updateProgress();
+}
+function updateProgress(){
+  const all=document.querySelectorAll('[data-id]');
+  const total=all.length;
+  const done=[...all].filter(e=>e.classList.contains('done')).length;
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('prog-text').textContent=`${done} / ${total} concluídos`;
+  document.getElementById('prog-fill').style.width=pct+'%';
+}
+function applyDoneFromState(){
+  document.querySelectorAll('[data-id]').forEach(el=>{
+    if(state.done.includes(el.dataset.id)){
+      el.classList.add('done');
+      const dc=el.querySelector('.delivery-check');if(dc)dc.textContent='✅';
+    }
+  });
+}
+
+// ── FILTERS ──
+const activeFilters=new Set(['turkey','spain','brazil','usca','delivery']);
+function toggleFilter(key,btn){
+  if(activeFilters.has(key)){if(activeFilters.size===1)return;activeFilters.delete(key);btn.classList.add('inactive');}
+  else{activeFilters.add(key);btn.classList.remove('inactive');}
+  applyFilters();
+}
+function countryToKey(t){const c=(t||'').toLowerCase();if(c.includes('tur'))return'turkey';if(c.includes('esp'))return'spain';if(c.includes('bra'))return'brazil';if(c.includes('us')||c.includes('can'))return'usca';return null;}
+function applyFilters(){
+  document.querySelectorAll('.event:not(.ev-delivery)').forEach(el=>{
+    const sub=el.querySelector('.event-sub');
+    const key=sub?countryToKey(sub.textContent):null;
+    el.style.display=(key&&activeFilters.has(key))||el.classList.contains('ev-new')?'':'none';
+  });
+  const showD=activeFilters.has('delivery');
+  document.querySelectorAll('.ev-delivery').forEach(el=>el.style.display=showD?'':'none');
+  document.querySelectorAll('.day-delivery-stripe,.day-delivery-label').forEach(el=>el.style.display=showD?'':'none');
+  document.querySelectorAll('.delivery-card').forEach(card=>{
+    const tags=card.querySelectorAll('.pais-tag');
+    card.style.display=Array.from(tags).some(t=>activeFilters.has(countryToKey(t.textContent)))?'':'none';
+  });
+}
+
+// ── WEEK NAV ──
+function showWeek(n,tab){
+  document.querySelectorAll('.week-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.week-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('week-'+n).classList.add('active');
+  tab.classList.add('active');
+}
+
+// ── SAVE (download) ──
+function saveProgress(){
+  const snap=JSON.stringify(state);
+  let src=document.documentElement.outerHTML;
+  const marker='/*SAVED_STATE_SEED*/';
+  const seed=`<script>try{sessionStorage.setItem("${STORAGE_KEY}",${JSON.stringify(snap)});}catch(e){}<\/script>${marker}`;
+  if(src.includes(marker)){src=src.replace(/<script>try\{sessionStorage[\s\S]*?<\/script>\/\*SAVED_STATE_SEED\*\//,seed);}
+  else{src=src.replace('</head>',seed+'</head>');}
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([src],{type:'text/html'}));
+  a.download='cronograma_as_is_salvo.html';a.click();URL.revokeObjectURL(a.href);
+}
+
+// ── SESSION DATA ──
+const w1=[
+  {day:1,start:'08:00',end:'12:00',country:'Turquia',  processo:'Admissão',            local:'14:00–18:00 Ankara'},
+  {day:1,start:'14:00',end:'18:00',country:'Brasil',   processo:'Admissão',            local:''},
+  {day:2,start:'09:00',end:'13:00',country:'Espanha',  processo:'Admissão',            local:'14:00–18:00 Madrid'},
+  {day:2,start:'14:00',end:'18:00',country:'US/Canadá',processo:'Admissão',            local:'13:00–17:00 ET'},
+  {day:3,start:'09:00',end:'12:00',country:'Turquia',  processo:'Desligamento',        local:'15:00–18:00 Ankara'},
+  {day:4,start:'09:00',end:'12:00',country:'Espanha',  processo:'Desligamento',        local:'14:00–17:00 Madrid'},
+  {day:4,start:'15:00',end:'18:00',country:'US/Canadá',processo:'Desligamento',        local:'14:00–17:00 ET'},
+  {day:5,start:'09:00',end:'12:00',country:'Brasil',   processo:'Desligamento',        local:''},
+  {day:5,start:'14:00',end:'17:00',country:'Brasil',   processo:'Controle de Jornada', local:''},
+];
+const w2=[
+  {day:1,start:'09:00',end:'10:00',country:'Turquia',  processo:'Adm. Estrutura Org.', local:'15:00–16:00 Ankara'},
+  {day:1,start:'10:00',end:'12:00',country:'Espanha',  processo:'Adm. Estrutura Org.', local:'15:00–17:00 Madrid'},
+  {day:1,start:'14:00',end:'16:00',country:'Brasil',   processo:'Adm. Estrutura Org.', local:''},
+  {day:1,start:'16:00',end:'18:00',country:'US/Canadá',processo:'Adm. Estrutura Org.', local:'15:00–17:00 ET'},
+  {day:2,start:'09:00',end:'10:00',country:'Turquia',  processo:'Gestão de Posições',  local:'15:00–16:00 Ankara'},
+  {day:2,start:'11:00',end:'12:00',country:'Espanha',  processo:'Gestão de Posições',  local:'16:00–17:00 Madrid'},
+  {day:2,start:'14:00',end:'15:00',country:'Brasil',   processo:'Gestão de Posições',  local:''},
+  {day:2,start:'16:00',end:'17:00',country:'US/Canadá',processo:'Gestão de Posições',  local:'15:00–16:00 ET'},
+  {day:3,start:'09:00',end:'10:00',country:'Turquia',  processo:'Gestão de Férias',    local:'15:00–16:00 Ankara'},
+  {day:3,start:'10:00',end:'11:00',country:'Espanha',  processo:'Transferência',       local:'15:00–16:00 Madrid'},
+  {day:3,start:'11:00',end:'12:00',country:'US/Canadá',processo:'Gestão de Férias',    local:'10:00–11:00 ET'},
+  {day:4,start:'09:00',end:'10:00',country:'Turquia',  processo:'Licenças',            local:'15:00–16:00 Ankara'},
+  {day:4,start:'10:00',end:'11:00',country:'Espanha',  processo:'Promoção',            local:'15:00–16:00 Madrid'},
+  {day:4,start:'11:00',end:'12:00',country:'US/Canadá',processo:'Licenças',            local:'10:00–11:00 ET'},
+  {day:4,start:'14:00',end:'15:00',country:'Brasil',   processo:'Adm. Dados Pessoais', local:''},
+  {day:5,start:'11:00',end:'12:00',country:'Brasil',   processo:'Adm. Dados Contrato', local:''},
+];
+const w3=[
+  {day:1,start:'09:00',end:'10:00',country:'Turquia',  processo:'Transferência',          local:'14:00–15:00 Ankara'},
+  {day:1,start:'10:00',end:'11:00',country:'Brasil',   processo:'Transferência',          local:''},
+  {day:1,start:'12:00',end:'13:00',country:'Espanha',  processo:'Gestão de Férias',       local:'17:00–18:00 Madrid'},
+  {day:1,start:'16:00',end:'17:00',country:'US/Canadá',processo:'Transferência',          local:'15:00–16:00 ET'},
+  {day:2,start:'09:00',end:'10:00',country:'Turquia',  processo:'Promoção',               local:'15:00–16:00 Ankara'},
+  {day:2,start:'10:00',end:'11:00',country:'Brasil',   processo:'Promoção',               local:''},
+  {day:2,start:'12:00',end:'13:00',country:'Espanha',  processo:'Licenças',               local:'17:00–18:00 Madrid'},
+  {day:2,start:'15:00',end:'16:00',country:'US/Canadá',processo:'Promoção',               local:'14:00–15:00 ET'},
+  {day:3,start:'09:00',end:'10:00',country:'Turquia',  processo:'Adm. Dados Pessoais',    local:'15:00–16:00 Ankara'},
+  {day:3,start:'14:00',end:'16:00',country:'Brasil',   processo:'Gestão de Férias',       local:''},
+  {day:3,start:'17:00',end:'18:00',country:'US/Canadá',processo:'Adm. Dados Pessoais',    local:'16:00–17:00 ET'},
+  {day:4,start:'09:00',end:'10:00',country:'Turquia',  processo:'Adm. Dados Contrato ✓',  local:'15:00–16:00 Ankara'},
+  {day:4,start:'14:00',end:'17:00',country:'Brasil',   processo:'Licenças ✓',             local:''},
+  {day:4,start:'17:00',end:'18:00',country:'US/Canadá',processo:'Adm. Dados Contrato ✓',  local:'16:00–17:00 ET'},
+  {day:5,start:'10:00',end:'11:00',country:'Espanha',  processo:'Adm. Dados Pessoais',    local:'15:00–16:00 Madrid'},
+  {day:5,start:'11:00',end:'12:00',country:'Espanha',  processo:'Adm. Dados Contrato ✓',  local:'16:00–17:00 Madrid'},
+];
+
+// ── DELIVERY GRID ──
+const allDeliveries=[
+  {sessao:'08/jun (Seg)',entrega:'Qui, 11/jun',semana:'Semana 1',items:[{processo:'Admissão',paises:['Turquia','Brasil']}]},
+  {sessao:'09/jun (Ter)',entrega:'Sex, 12/jun',semana:'Semana 1',items:[{processo:'Admissão',paises:['Espanha','US/Canadá']}]},
+  {sessao:'10/jun (Qua)',entrega:'Seg, 15/jun',semana:'Semana 2',items:[{processo:'Desligamento',paises:['Turquia']}]},
+  {sessao:'11/jun (Qui)',entrega:'Ter, 16/jun',semana:'Semana 2',items:[{processo:'Desligamento',paises:['Espanha','US/Canadá']}]},
+  {sessao:'12/jun (Sex)',entrega:'Qua, 17/jun',semana:'Semana 2',items:[{processo:'Desligamento',paises:['Brasil']},{processo:'Controle de Jornada',paises:['Brasil']}]},
+  {sessao:'15/jun (Seg)',entrega:'Qui, 18/jun',semana:'Semana 2',items:[{processo:'Adm. Estrutura Org.',paises:['Turquia','Espanha','Brasil','US/Canadá']}]},
+  {sessao:'16/jun (Ter)',entrega:'Sex, 19/jun',semana:'Semana 2',items:[{processo:'Gestão de Posições',paises:['Turquia','Espanha','Brasil','US/Canadá']}]},
+  {sessao:'17/jun (Qua)',entrega:'Seg, 22/jun',semana:'Semana 3',items:[{processo:'Gestão de Férias',paises:['Turquia','US/Canadá']},{processo:'Transferência',paises:['Espanha']}]},
+  {sessao:'18/jun (Qui)',entrega:'Ter, 23/jun',semana:'Semana 3',items:[{processo:'Licenças',paises:['Turquia','US/Canadá']},{processo:'Promoção',paises:['Espanha']},{processo:'Adm. Dados Pessoais',paises:['Brasil']}]},
+  {sessao:'19/jun (Sex)',entrega:'Qua, 24/jun',semana:'Semana 3',items:[{processo:'Adm. Dados de Contrato',paises:['Brasil']}]},
+  {sessao:'22/jun (Seg)',entrega:'Qui, 25/jun',semana:'Semana 3',items:[{processo:'Transferência',paises:['Turquia','Brasil','US/Canadá']},{processo:'Gestão de Férias',paises:['Espanha']}]},
+  {sessao:'23/jun (Ter)',entrega:'Sex, 26/jun',semana:'Semana 3',items:[{processo:'Promoção',paises:['Turquia','Brasil','US/Canadá']},{processo:'Licenças',paises:['Espanha']}]},
+  {sessao:'24/jun (Qua)',entrega:'Seg, 29/jun',semana:'Pós semana 3',items:[{processo:'Adm. Dados Pessoais',paises:['Turquia','US/Canadá']},{processo:'Gestão de Férias',paises:['Brasil']}]},
+  {sessao:'25/jun (Qui)',entrega:'Ter, 30/jun',semana:'Pós semana 3',items:[{processo:'Adm. Dados de Contrato ✓',paises:['Turquia','US/Canadá']},{processo:'Licenças ✓',paises:['Brasil']}]},
+  {sessao:'26/jun (Sex)',entrega:'Qua, 01/jul',semana:'Pós semana 3',items:[{processo:'Adm. Dados Pessoais',paises:['Espanha']},{processo:'Adm. Dados de Contrato ✓',paises:['Espanha']}]},
+];
+
+function buildDeliveryGrid(){
+  const grid=document.getElementById('delivery-grid');
+  const sections={};
+  allDeliveries.forEach(d=>{if(!sections[d.semana])sections[d.semana]=[];sections[d.semana].push(d);});
+  Object.entries(sections).forEach(([sem,deliveries])=>{
+    const secEl=document.createElement('div');secEl.className='delivery-section';
+    secEl.innerHTML=`<div class="delivery-section-title">${sem}</div>`;
+    deliveries.forEach(deliv=>{
+      const row=document.createElement('div');row.className='delivery-row';
+      const dateCol=document.createElement('div');dateCol.className='delivery-row-date';
+      dateCol.innerHTML=`<div class="delivery-date-main">📅 ${deliv.entrega}</div>
+        <div class="delivery-date-sub">até 19:00</div>
+        <div class="delivery-date-origin">sessão de ${deliv.sessao}</div>`;
+      row.appendChild(dateCol);
+      const bodyCol=document.createElement('div');bodyCol.className='delivery-row-body';
+      deliv.items.forEach((item,ii)=>{
+        const card=document.createElement('div');card.className='delivery-card';
+        const eid=`deliv_card_${deliv.sessao}_${ii}`.replace(/[^a-z0-9]/gi,'_');
+        card.dataset.id=eid;
+        const tagsHtml=item.paises.map(p=>`<span class="pais-tag ${tagClass(p)}">${flagOf(p)} ${p}</span>`).join('');
+        card.innerHTML=`<div class="delivery-check">📦</div>
+          <div><div class="delivery-card-title">${item.processo}</div>
+          <div class="delivery-card-paises">${tagsHtml}</div>
+          <div class="delivery-card-note">Dores & Fortalezas do desenho AS-IS</div></div>`;
+        card.addEventListener('click',()=>toggleDone(card,eid));
+        bodyCol.appendChild(card);
+      });
+      row.appendChild(bodyCol);secEl.appendChild(row);
+    });
+    grid.appendChild(secEl);
+  });
+}
+
+function clearRenderedApp(){
+  ['cal-w1','cal-w2','cal-w3','delivery-grid','cancelled-w1','cancelled-w2','cancelled-w3'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.innerHTML='';
+  });
+  Object.keys(colRefs).forEach(k=>delete colRefs[k]);
+}
+
+function renderApp(){
+  if(renderLock) return;
+  renderLock=true;
+  try{
+    clearRenderedApp();
+    buildCalendar('cal-w1',[{name:'Seg',num:'08'},{name:'Ter',num:'09'},{name:'Qua',num:'10'},{name:'Qui',num:'11'},{name:'Sex',num:'12'}],w1,1);
+    buildCalendar('cal-w2',[{name:'Seg',num:'15'},{name:'Ter',num:'16'},{name:'Qua',num:'17'},{name:'Qui',num:'18'},{name:'Sex',num:'19'}],w2,2);
+    buildCalendar('cal-w3',[{name:'Seg',num:'22'},{name:'Ter',num:'23'},{name:'Qua',num:'24'},{name:'Qui',num:'25'},{name:'Sex',num:'26'}],w3,3);
+    buildDeliveryGrid();
+    applyDoneFromState();
+    updateProgress();
+  } finally {
+    renderLock=false;
+  }
+}
+
+// ── INIT ──
+(async function init(){
+  await loadState();
+  renderApp();
+  subscribeRemote();
+  if(supabaseReady()){
+    upsertRemoteState();
+  }
+})();
+</script>
+</body>
+</html>
